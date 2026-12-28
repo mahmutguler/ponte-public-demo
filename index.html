@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PONTE demo</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1b20);--ink:light-dark(#10282f,#e9f1f2);--soft:light-dark(#4b626a,#a9bdc2);--line:light-dark(#c9d6d9,#2f454d);--panel:light-dark(#eef4f4,#17292f);--deep:light-dark(#0f4252,#0a2a35);--act:light-dark(#0f4252,#8fd3e6);--acti:light-dark(#ffffff,#0a2a35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.2}h3{font-size:18px;line-height:1.25}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;cursor:pointer;text-align:start}
+button:hover{border-color:var(--act)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid light-dark(#1687a7,#8fd3e6);outline-offset:2px}
+button.go{background:var(--act);color:var(--acti);border-color:var(--act);font-weight:700;text-align:center}
+button.on{background:var(--act);color:var(--acti);border-color:var(--act);font-weight:700}
+input,textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:11px 13px}
+textarea{min-height:84px;resize:vertical}
+.lv{display:inline-block;border-radius:6px;padding:2px 9px;font-weight:700;font-size:15px;white-space:nowrap}
+.RED{background:#b3261e;color:#fff}.DIRECT{background:#5b3a9e;color:#fff}.AMBER{background:#f3b33d;color:#2a1c00}.GREEN{background:#1c7347;color:#fff}
+.soft{color:var(--soft);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.box{background:var(--panel);border-radius:14px;padding:18px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--soft);font-weight:400}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--deep);color:#fff}.top .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding-block:12px}
+.top h1{font-size:26px;line-height:1}
+.top button{background:transparent;color:#fff;border-color:#ffffff66;padding:6px 14px}.top button:hover{border-color:#fff}
+.top button[aria-current=page]{background:#fff;color:#0f4252;font-weight:700}
+.top nav{display:flex;gap:6px}.top .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.warn{background:#ffe08a;color:#2a1c00;font-weight:700;font-size:15px;text-align:center;padding:7px 14px;position:sticky;top:0;z-index:5}
+@media(max-width:600px){.top nav{order:3;width:100%;gap:4px}.top nav button{font-size:15px}.top nav button{flex:1;text-align:center;padding-inline:4px}.top .wrap{column-gap:8px}.top h1{font-size:23px}.top .r{flex-wrap:nowrap}.top .r button{font-size:14px;padding-inline:8px}}
+</style>
+<div class="warn">Demo with made-up patients. Not medical advice.</div>
+<header class="top"><div class="wrap"><h1>PONTE</h1>
+<nav aria-label="Views" id="nav"><button data-a="view" data-v="patient">Patient</button><button data-a="view" data-v="doctor">Doctor</button><button data-a="view" data-v="pharmacist">Pharmacist</button><button data-a="view" data-v="manager">Manager</button></nav>
+<div class="r" id="tools"><span id="fbslot" style="display:contents"></span><button data-a="clear" id="clearbtn">Clear my data</button><button data-a="how" id="howbtn">Show how it works</button><button data-a="ai" id="aibtn">AI</button></div></div></header>
+<style>
+.pv{background:var(--deep);color:#fff;padding:28px 0 40px;min-height:calc(100vh - 100px)}
+.pv .wrap{display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:48px;align-items:start;max-width:1040px}
+.phone{background:var(--bg);color:var(--ink);border-radius:34px;border:9px solid #06212a;min-height:690px;display:flex;flex-direction:column;overflow:hidden}
+.phone .in{padding:20px 20px 24px;display:flex;flex-direction:column;gap:16px;flex:1}
+.phone h2{font-size:27px}.phone .o{display:grid;gap:10px}.phone .o button{min-height:58px;font-size:19px;border-width:2px}
+.phone .foot{margin-top:auto;display:flex;gap:10px;padding-top:12px}.phone .foot .go{flex:1;min-height:54px;font-size:19px}
+.phone input{font-size:22px}.mini{background:#ffe08a;color:#2a1c00;font-size:14px;text-align:center;padding:6px 12px}
+.prog{height:7px;background:var(--panel);border-radius:9px}.prog i{display:block;height:100%;background:var(--act);border-radius:9px}
+.msg{border-radius:16px;padding:20px;display:grid;gap:8px;font-size:19px}.msg b{font-size:25px;line-height:1.2}
+.msg.rev{background:var(--panel)}
+.side{display:grid;gap:16px;padding-top:12px}.side .soft{color:#c3dbe2}.side h2{font-size:30px}
+.side ul,.why{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.side li{border-top:1px solid #ffffff40;padding-top:10px}
+.side button{background:#fff;color:#0f4252;border-color:#fff;justify-self:start}
+.pic{width:44px;height:44px;flex:none}.phone .o button{display:flex;align-items:center;gap:14px}.phone .o button small{margin-left:auto;font-size:14px;font-weight:700;background:#ffe08a;color:#2a1c00;border-radius:6px;padding:2px 8px}
+.phone .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.phone .tiles button{flex-direction:column;justify-content:center;text-align:center;gap:6px;min-height:112px;line-height:1.15;position:relative}.phone .tiles button small{margin:0}.phone .tiles .wide{grid-column:1/-1;flex-direction:row;min-height:66px}.phone .tiles .wide .pic{width:30px;height:30px}
+.phone .big{display:grid;place-items:center;background:var(--panel);border-radius:18px;padding:14px}.phone .big .pic{width:104px;height:104px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pad button{min-height:54px;font-size:25px;font-weight:700;text-align:center}
+.phone .num{font-size:38px;text-align:center;font-weight:700;padding:6px}.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.quick button{text-align:center;padding-inline:4px}
+.bar2{display:flex;gap:8px;justify-content:space-between}.bar2 button{display:flex;align-items:center;gap:8px;font-size:15px}.bar2 .pic{width:24px;height:24px}
+.phone .mic{display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;font-size:20px;font-weight:700;border:2px solid var(--act);border-radius:32px}.phone .mic .pic{width:30px;height:30px}.phone .mic.live{background:#b3261e;border-color:#b3261e;color:#fff}
+.heard{background:var(--panel);border-radius:16px;padding:16px;display:grid;gap:12px;font-size:20px}.heard .o{grid-template-columns:1fr 1fr}.heard b{font-size:26px}.lang2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.lang2 button{min-height:76px}
+.msg .pic{width:64px;height:64px}.rx{border:3px solid var(--act);border-radius:16px;padding:16px;display:grid;gap:8px;font-size:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){.pv{padding-top:0}.pv .wrap{grid-template-columns:minmax(0,1fr);gap:20px;padding:0}.phone{border:0;border-radius:0;min-height:600px}.side{padding:0 16px}}
+.dv{padding-block:22px 48px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+.q{display:grid;gap:8px}.q button{width:100%;display:grid;gap:3px;padding:10px 12px}.q button[aria-current=true]{border-color:var(--act);border-width:3px;padding:8.5px 10.5px}
+.q .row{gap:8px;justify-content:space-between}.tag{font-size:14px;font-weight:700}
+.case{display:grid;gap:18px}.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}.col{display:grid;gap:18px}
+.case h2{font-size:32px}.box{display:grid;gap:12px;align-content:start}
+.why li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;border-top:1px solid var(--line);padding-top:10px}
+.why li.d{border-top:3px solid var(--ink)}.why .id{font-weight:700;width:2.3em}
+.alert{border-radius:12px;padding:12px 16px;font-weight:700}.err{color:light-dark(#a3180f,#ffb4ab);font-weight:700}
+.ans{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;margin:0}.ans dt,.ans dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}.ans dd{font-weight:700;text-align:end;overflow-wrap:anywhere}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{padding:8px 12px}label{font-weight:700}
+.back{display:none;justify-self:start}
+@media(max-width:1050px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.dv{grid-template-columns:minmax(0,1fr)}.dv.open .q{display:none}.dv:not(.open) .case{display:none}.back{display:block}}
+.mv{padding-block:24px 56px;display:grid;gap:30px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.kp div{border-top:4px solid var(--act);padding-top:10px}.kp b{display:block;font-size:38px;line-height:1.1}
+.bars{display:grid;gap:8px}.bars div{display:grid;grid-template-columns:88px minmax(0,1fr) 30px;gap:12px;align-items:center}.bars i{display:block;height:26px;border-radius:5px;min-width:3px}
+.sum{font-size:24px;font-weight:700}.ok{color:light-dark(#14603a,#7fd6a8);font-weight:700}
+@media(max-width:800px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+
+.start{background:var(--deep);color:#fff;padding:26px 0 40px;min-height:calc(100vh - 90px)}.start .wrap{max-width:980px;display:grid;gap:26px}
+.start .langs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 44px}.start h2{font-size:26px;margin-bottom:10px}.start ul{margin:0;padding-left:20px;display:grid;gap:9px}
+.start .go{background:#ffe08a;color:#2a1c00;border-color:#ffe08a;min-height:64px;font-size:20px;width:100%;max-width:520px;justify-self:center}
+.guide{grid-area:g;display:grid;gap:12px;align-content:start}.guide h2{font-size:26px}.guide .st{display:grid;gap:3px;background:#fff;color:#0f4252;border-color:#fff;width:100%}.guide .st b{font-size:19px}.guide .st span{font-size:15px}
+.guide .plain,.guide .fb{background:transparent;color:#fff;border-color:#ffffff66;justify-self:start}.guide .bt{display:flex;justify-content:space-between;gap:12px;width:100%;justify-self:stretch;font-size:19px}.guide details{border-top:1px solid #ffffff40}.guide details ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.pv .phone{grid-area:p}.pv .side{grid-area:s}.pv .wrap{grid-template-areas:"p g" "p s";grid-template-rows:auto 1fr}
+a.fb{display:inline-flex;align-items:center;min-height:44px;border:1.5px solid #ffffff66;border-radius:10px;padding:6px 14px;color:#fff;text-decoration:none}
+@media(max-width:800px){.pv .wrap{grid-template-areas:"g" "p" "s";grid-template-rows:none}.guide{padding:16px 16px 0}.guide.bar{font-size:15px;gap:8px;padding-top:8px}.guide.bar h2{font-size:19px}.start .langs{grid-template-columns:minmax(0,1fr)}.start{padding-top:18px}}
+@media(max-width:600px){.top nav button{font-size:14px;padding-inline:1px}.top .r{order:2;margin:0;width:100%;flex-wrap:wrap!important;gap:4px!important}.top .r>*{flex:1 1 auto;justify-content:center;text-align:center;font-size:14px;padding-inline:6px!important}}
+[hidden]{display:none!important}
+</style>
+<main id="app"></main>
+<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script src="mini-model.js"></script>
+<script src="rules.js"></script>
+<script src="stock.js"></script>
+<script src="voice.js"></script>
+<script src="pictures.js"></script>
+
+<script>
+/* ===== 0. PUBLIC TEST VERSION: start screen, stories, privacy ===== */
+const FEEDBACK_URL=''; // the https link of the feedback form. Empty = the page says that the form is not ready.
+const DAY=24*3600*1000,GO='ponte-public-go';
+let go=false;try{go=sessionStorage.getItem(GO)==='1'}catch{}
+const setGo=v=>{go=v;try{v?sessionStorage.setItem(GO,'1'):sessionStorage.removeItem(GO)}catch{}};
+const G={en:{fb:'Give feedback',fbno:'Form not ready yet',clear:'Clear my data',sure:'Press again to clear',how:'Show how it works',nohow:'Hide how it works',
+ title:'Try a story',lead:'Tap one to start. Each takes about 2 minutes. Or choose a language in the patient screen and answer freely, as a made-up person.',exp:'You should see: ',other:'Choose another story',free:'You are answering freely',freeh:'Please play a made-up person. Do not enter your own health problem.',done:'Finished? Tell us what was unclear.',
+ st:[['1. Simple','30 years old, cough for 2 days.','Age 30, cough for 2 days. Answer “No” to every question about you and your health, and choose Cough. When the medicine list opens, pick one. Then say “Yes” to having taken it before, “No” to other illness, and agree.','a medicine list, then a code.'],
+ ['2. Not simple','The same person, but not sure about pregnancy.','Age 30, cough for 2 days. Answer “I don\'t know” to pregnancy and “No” to every other question.','staff will speak to you.'],
+ ['3. Emergency','A person with chest pain.','Age 30, choose Cough. Answer “No” until you are asked about chest pain. Then answer “Yes”.','the emergency message at once.']],
+ lim:'What this demo cannot do',lims:['The rules were written without a doctor.','The danger-word model gives false alarms. It learned from made-up sentences.','The Portuguese has not been checked by a native speaker. Staff screens are in English only.','Voice depends on your browser and was not tested with real accents.','Devices are not linked: a patient on one phone does not appear on another screen.'],
+ mt:'Before you use the microphone',mp:'Your browser may send the sound to its maker\'s speech service. Do not say your real name or health information.',my:'I understand, use the microphone',mn:'No, I will touch or type'},
+pt:{fb:'Dar opinião',fbno:'Formulário ainda não disponível',clear:'Apagar os meus dados',sure:'Toque outra vez para apagar',how:'Ver como funciona',nohow:'Esconder como funciona',
+ title:'Experimente uma história',lead:'Toque numa para começar. Cada uma demora cerca de 2 minutos. Ou escolha a língua no ecrã do doente e responda livremente, como uma pessoa inventada.',exp:'Deve ver: ',other:'Escolher outra história',free:'Está a responder livremente',freeh:'Faça de conta que é uma pessoa inventada. Não escreva o seu próprio problema de saúde.',done:'Terminou? Diga-nos o que não ficou claro.',
+ st:[['1. Simples','30 anos, tosse há 2 dias.','30 anos, tosse há 2 dias. Responda “Não” a todas as perguntas sobre si e a sua saúde, e escolha Tosse. Quando abrir a lista de medicamentos, escolha um. Depois diga “Sim” a já o ter tomado, “Não” a outra doença, e concorde.','uma lista de medicamentos e depois um código.'],
+ ['2. Menos simples','A mesma pessoa, mas sem certeza sobre gravidez.','30 anos, tosse há 2 dias. Responda “Não sei” à gravidez e “Não” a todas as outras perguntas.','alguém do pessoal vai falar consigo.'],
+ ['3. Emergência','Uma pessoa com dor no peito.','30 anos, escolha Tosse. Responda “Não” até à pergunta sobre dor no peito. Aí responda “Sim”.','a mensagem de emergência de imediato.']],
+ lim:'O que esta demonstração não faz',lims:['As regras foram escritas sem um médico.','O modelo de palavras de perigo dá falsos alarmes. Aprendeu com frases inventadas.','O português não foi revisto por um falante nativo. Os ecrãs do pessoal estão só em inglês.','A voz depende do seu navegador e não foi testada com sotaques reais.','Os aparelhos não estão ligados: um doente num telemóvel não aparece noutro ecrã.'],
+ mt:'Antes de usar o microfone',mp:'O seu navegador pode enviar o som para o serviço de voz do fabricante. Não diga o seu nome verdadeiro nem informações de saúde.',my:'Compreendo, usar o microfone',mn:'Não, vou tocar ou escrever'}};
+const gl=()=>S.gl||(/^pt/i.test(navigator.language||'')?'pt':'en'),gt=()=>G[gl()];
+const START=[['en','This is a demo',['It is a test of the screens, not a medical service.','All patients, medicines, kiosks and hospitals are made up.','Do not enter your real name or health information.','If you feel ill, contact a doctor or your local emergency number.','Your answers stay in this browser. They are deleted when you press “Clear my data”, or the next time this page is open after 24 hours.']],
+['pt','Isto é uma demonstração',['É um teste dos ecrãs, não é um serviço médico.','Todos os doentes, medicamentos, quiosques e hospitais são inventados.','Não escreva o seu nome verdadeiro nem informações de saúde.','Se se sentir mal, contacte um médico ou o número de emergência local.','As suas respostas ficam neste navegador. São apagadas quando toca em “Apagar os meus dados”, ou quando esta página estiver aberta depois de 24 horas.']]];
+const startHTML=()=>`<div class="start"><div class="wrap"><div class="langs">${START.map(([l,h,x])=>`<section lang="${l}"><h2>${h}</h2><ul>${x.map(y=>`<li>${y}</li>`).join('')}</ul></section>`).join('')}</div><button class="go" data-a="begin" id="startbtn">I understand, start<br><span lang="pt">Compreendo, começar</span></button></div></div>`;
+const fbHTML=t=>/^https:\/\//.test(FEEDBACK_URL)?`<a class="fb" href="${FEEDBACK_URL}" target="_blank" rel="noopener noreferrer">${t.fb}</a>`:`<button class="fb" data-a="fb">${t.fb}</button>`;
+// On a phone the story text folds away after the first screens, so the question or the result is always at the top.
+const narrow=()=>matchMedia('(max-width:800px)').matches;
+const barOpen=()=>{const d=S.draft;return d.bar!=null&&d.barAt===screenKey()?d.bar:!narrow()||(d.i<2&&!d.caseId)};
+const toTop=()=>{const g=S.view==='patient'&&narrow()&&(S.draft.i>1||S.draft.caseId)&&$('#guide');scrollTo(0,g?g.getBoundingClientRect().top+scrollY-$('.warn').offsetHeight:0)};
+function guideHTML(){
+  const d=S.draft,t=gt(),x=d.story&&t.st[d.story-1],c=d.caseId&&byId(d.caseId);
+  if(!x&&!d.i&&!c&&!d.declined)return`<aside class="guide" id="guide" lang="${gl()}"><h2>${t.title}</h2><p>${t.lead}</p>${t.st.map((s,i)=>`<button class="st" data-a="story" data-v="${i+1}"><b>${s[0]}</b><span>${s[1]}</span></button>`).join('')}<details><summary>${t.lim}</summary><ul>${t.lims.map(l=>`<li>${l}</li>`).join('')}</ul></details></aside>`;
+  const open=barOpen(),again=`<button class="plain" data-a="again">${t.other}</button>`;
+  return`<aside class="guide bar" id="guide" lang="${gl()}"><button class="plain bt" data-a="bar" id="barbtn" aria-expanded="${open}"><b>${x?x[0]:t.free}</b><span aria-hidden="true">${open?'▲':'▼'}</span></button>${open?(x?`<p>${x[2]}</p><p><b>${t.exp}</b>${x[3]}</p>`:`<p>${t.freeh}</p>`)+(c?`<p><b>${t.done}</b></p><div class="row">${fbHTML(t)}${again}</div>`:again):''}</aside>`;
+}
+// Clears everything this page has stored and goes back to the start screen.
+function wipe(remote){if(!remote)try{localStorage.removeItem(KEY)}catch{}setGo(false);armed=false;Voice.drop();lastKey=null;S=fresh();if(['','#patient'].indexOf(location.hash)<0)try{history.replaceState(null,'','#patient')}catch{}draw(1)}
+const old=s=>!(Math.abs(Date.now()-s.born)<DAY); // no start time counts as old
+const checkAge=()=>{if(S&&old(S))wipe()};
+addEventListener('pageshow',checkAge);document.addEventListener('visibilitychange',checkAge);
+addEventListener('storage',e=>{if(S&&(e.key===null||(e.key===KEY&&e.newValue===null)))wipe(true)}); // cleared in another tab
+/* ===== 4. PATIENT WORDS, English and Portuguese ===== */
+const T={en:{demo:'Demo with made-up patients. Not medical advice.',yes:'Yes',no:'No',dk:"I don't know",na:'Does not apply to me',next:'Next',back:'Back',
+story:'What is wrong today?',storyh:'Say it or write it in your own words. You can also skip this. This is a demo: use a made-up problem, not your own.',mic:'Speak',stopmic:'Stop',listening:'I am listening…',said:'I heard:',right:'Is this right?',isyes:'Yes',isno:'No, again',nothear:'I did not understand. Please try again or touch an answer.',novoice:'Speaking is not available here. Please touch or type.',listen:'Listen',readon:'Read aloud: on',readoff:'Read aloud: off',skip:'Skip',ment:'You said this',clear:'Clear',del:'Delete last number',
+quick:[[1,'Today'],[2,'2 days'],[3,'3 days'],[7,'1 week'],[14,'2 weeks'],[30,'1 month']],dayw:n=>n===1?'1 day':n+' days',yearw:n=>n+' years old',allergy:'Has any medicine ever made you ill, or given you a rash or swelling?',meds:'Are you taking any medicine now?',pk:'Your medicine is reserved',pkh:'Collect it here:',pko:n=>`It is not in this kiosk. Collect it at another kiosk, about ${n} km away:`,code:'Your code',take:'Collect now (demo)',taken:'Collected. Follow the written instructions.',self:['You chose this medicine yourself.','Read the package before you take it. If it says something different from what you know, or you feel worse, ask a member of staff.'],so:'Choose a medicine you know, or wait for a check',soh:p=>`The package of these says: for ${p}. This is a list, not advice. Choose one only if you have used it before.`,sl:(p,a)=>`Package: for ${p}${a?`, from ${a} years`:''}`,shere:'In this kiosk',saway:(k,n)=>`Not in this kiosk. ${k}, about ${n} km`,sn:'I am not sure. I will wait',sworse:'A pharmacist or doctor can check your answers. If you feel worse, tell a member of staff at once.',su:n=>`Have you taken ${n} before without any problem?`,si:'Do you have any other illness, or did a doctor tell you to avoid a medicine?',sc:'Please confirm',scl:n=>[`I choose ${n} myself. Nobody has checked it for me.`,'It is for me, not for another person.','I will read the package and not take more than it says.','I will ask for help if I feel worse.'],sa:'I agree. Give me the medicine',sw:'No, I will wait for a check',sno:'A pharmacist or doctor will check this first. Please wait here.',ph:['The pharmacist has checked your answers.','Follow what the pharmacist wrote below. If you feel worse, tell a member of staff at once.'],rxp:'Your pharmacist wrote:',near:'Nearest places (made up for this demo)',er:'Emergency, open day and night',rx:'Your doctor wrote:',rxh:'Show this to the pharmacist or a member of staff. If anything is unclear, ask before you take it.',c4:'If you speak, a speech service turns your voice into text. Other people nearby may hear you.',consent:'Before we start',c1:'We ask about you, your main problem and danger signs.',c2:'In a real clinic, doctors and staff would see your answers. In this demo, nobody receives them. They stay in this browser.',c3:'A small AI model in this page can point out danger words. AI does not decide. In a real clinic, a doctor or pharmacist decides.',acc:'I accept',dec:'I do not accept',declined:'Please speak to reception.',declined2:'Nothing was saved. The staff can help you in person.',
+name:'What is your first name?',nameh:'This is a demo. Use a made-up name.',age:'How old are you?',ageerr:'Please enter an age from 0 to 120.',nameerr:'Please enter a made-up first name.',preg:'Are you pregnant, or could you be pregnant?',cond:'Do you have any of these long-term conditions?',condh:'You can choose more than one.',none:'None of these',
+problem:'What is your main problem today?',days:'For how many days have you had this problem?',daysh:'If it started today, enter 1.',dayserr:'Please enter a number of days from 1 to 3650.',
+red:['This may be an emergency.','Tell a member of staff now, or go to reception. If you are not at the clinic, go to the nearest emergency service now. Do not wait for a message here.'],
+d4:['Please speak to a member of staff now.','You are not alone.'],direct:['A member of staff will speak to you now.','Please stay here, or go to reception.'],review:['A pharmacist or doctor is reviewing your answers.','Please wait here. If you feel worse, tell a member of staff at once.'],called:['The doctor wants to speak to you.','Please wait close by. Staff will call your name.'],
+emergency:['The doctor has decided: emergency care now.','Go with a member of staff now.'],sameday:['The doctor has decided: a visit today.','Please go to reception. You will be seen today.'],booked:['The doctor has decided: a booked visit.','Please go to reception to choose a day.'],pharmacy:['The doctor has decided: go to the pharmacy.','Please ask reception for the doctor\'s instructions first.','Follow what the doctor wrote below.'],home:['The doctor has decided: care at home.','Please ask reception for the doctor\'s instructions. If you feel worse, come back at once.','Follow what the doctor wrote below. If you feel worse, come back at once.'],
+note:'Do you want to add a note for the doctor?',addnote:'Send note',noted:'Your note was sent.',again:'Start as a new patient',
+p:{fever:'Fever',cough:'Cough',headache:'Headache',stomach:'Diarrhoea or vomiting',urine:'Burning when urinating',other:'Something else'},co:{diabetes:'Diabetes',hiv:'HIV',sickle:'Sickle cell',heart:'Heart problem',kidney:'Kidney problem'},
+q:{G1:'Do you have trouble breathing, even when resting?',G2:'Do you have chest pain?',G3:'Have you fainted, been confused, or been hard to wake?',G4:'Have you had a seizure (a fit)?',G5:'Are you bleeding heavily?',G6:'Did one side of your body suddenly become weak, or is it hard to speak?',F1:'Is your neck stiff?',F2:'Do you vomit everything you drink?',F3:'Are your eyes yellow?',C1:'Are you coughing up blood?',C3:'Do you also have a fever?',C4:'Does your chest whistle when you breathe?',H1:'Did the headache start suddenly, and is it the worst of your life?',H2:'Is your neck stiff?',H3:'Did the headache start after a blow to the head?',H4:'Have you lost any of your sight?',H6:'Do you also have a fever?',S1:'Do you vomit everything you drink?',S2:'Are you passing very little urine, or are you dizzy when you stand up?',S3:'Is there blood in your stool?',S4:'Do you also have a fever?',U1:'Do you have a fever and back pain?',U2:'Are you unable to pass urine?'}},
+pt:{demo:'Demonstração com doentes fictícios. Não é aconselhamento médico.',yes:'Sim',no:'Não',dk:'Não sei',na:'Não se aplica a mim',next:'Continuar',back:'Voltar',
+story:'O que se passa hoje?',storyh:'Diga ou escreva com as suas palavras. Também pode saltar esta parte. Isto é uma demonstração: use um problema inventado, não o seu.',mic:'Falar',stopmic:'Parar',listening:'Estou a ouvir…',said:'Eu ouvi:',right:'Está certo?',isyes:'Sim',isno:'Não, repetir',nothear:'Não percebi. Tente outra vez ou toque numa resposta.',novoice:'Aqui não é possível falar. Por favor, toque ou escreva.',listen:'Ouvir',readon:'Ler em voz alta: sim',readoff:'Ler em voz alta: não',skip:'Saltar',ment:'Disse isto',clear:'Limpar',del:'Apagar o último número',
+quick:[[1,'Hoje'],[2,'2 dias'],[3,'3 dias'],[7,'1 semana'],[14,'2 semanas'],[30,'1 mês']],dayw:n=>n===1?'1 dia':n+' dias',yearw:n=>n+' anos',allergy:'Algum medicamento já lhe fez mal, ou causou manchas na pele ou inchaço?',meds:'Está a tomar algum medicamento agora?',pk:'O seu medicamento está reservado',pkh:'Levante-o aqui:',pko:n=>`Não há neste quiosque. Levante-o noutro quiosque, a cerca de ${String(n).replace('.',',')} km:`,code:'O seu código',take:'Levantar agora (demonstração)',taken:'Levantado. Siga as instruções escritas.',self:['Escolheu este medicamento por si.','Leia a embalagem antes de tomar. Se disser algo diferente do que conhece, ou se piorar, fale com alguém do pessoal.'],so:'Escolha um medicamento que conhece, ou espere pela verificação',soh:p=>`A embalagem destes diz: para ${p}. Isto é uma lista, não é um conselho. Escolha só se já o usou antes.`,sl:(p,a)=>`Embalagem: para ${p}${a?`, a partir dos ${a} anos`:''}`,shere:'Neste quiosque',saway:(k,n)=>`Não há neste quiosque. ${k}, a cerca de ${String(n).replace('.',',')} km`,sn:'Não tenho a certeza. Vou esperar',sworse:'Um farmacêutico ou médico pode verificar as suas respostas. Se piorar, avise logo alguém do pessoal.',su:n=>`Já tomou ${n} antes sem nenhum problema?`,si:'Tem outra doença, ou um médico disse-lhe para evitar algum medicamento?',sc:'Confirme, por favor',scl:n=>[`Escolho ${n} por mim. Ninguém verificou esta escolha.`,'É para mim, não é para outra pessoa.','Vou ler a embalagem e não tomar mais do que ela diz.','Vou pedir ajuda se piorar.'],sa:'Concordo. Quero o medicamento',sw:'Não, vou esperar pela verificação',sno:'Um farmacêutico ou médico vai verificar primeiro. Aguarde aqui.',ph:['O farmacêutico verificou as suas respostas.','Siga o que o farmacêutico escreveu em baixo. Se piorar, avise logo alguém do pessoal.'],rxp:'O seu farmacêutico escreveu:',near:'Locais mais próximos (inventados para esta demonstração)',er:'Urgência, aberta dia e noite',rx:'O seu médico escreveu:',rxh:'Mostre isto ao farmacêutico ou ao pessoal. Se tiver dúvidas, pergunte antes de tomar.',c4:'Se falar, um serviço de voz transforma a sua voz em texto. As pessoas perto de si podem ouvir.',consent:'Antes de começar',c1:'Perguntamos sobre si, o seu problema principal e sinais de perigo.',c2:'Numa clínica real, os médicos e o pessoal veriam as suas respostas. Nesta demonstração, ninguém as recebe. Ficam neste navegador.',c3:'Um pequeno modelo de IA nesta página pode assinalar palavras de perigo. A IA não decide. Numa clínica real, quem decide é um médico ou farmacêutico.',acc:'Aceito',dec:'Não aceito',declined:'Por favor, fale com a recepção.',declined2:'Nada foi guardado. O pessoal pode ajudar pessoalmente.',
+name:'Qual é o seu primeiro nome?',nameh:'Isto é uma demonstração. Use um nome inventado.',age:'Que idade tem?',ageerr:'Escreva uma idade de 0 a 120.',nameerr:'Escreva um primeiro nome inventado.',preg:'Está grávida ou pode estar grávida?',cond:'Tem alguma destas doenças crónicas?',condh:'Pode escolher mais de uma.',none:'Nenhuma destas',
+problem:'Qual é o seu problema principal hoje?',days:'Há quantos dias tem este problema?',daysh:'Se começou hoje, escreva 1.',dayserr:'Escreva um número de dias de 1 a 3650.',
+red:['Isto pode ser uma emergência.','Avise já alguém do pessoal ou vá à recepção. Se não está na clínica, vá já ao serviço de urgência mais próximo. Não espere por uma mensagem aqui.'],
+d4:['Por favor, fale já com alguém do pessoal.','Não está só.'],direct:['Alguém do pessoal vai falar consigo agora.','Fique aqui ou vá à recepção.'],review:['Um farmacêutico ou médico está a analisar as suas respostas.','Aguarde aqui. Se piorar, avise logo alguém do pessoal.'],called:['O médico quer falar consigo.','Aguarde por perto. O pessoal vai chamar o seu nome.'],
+emergency:['O médico decidiu: cuidados de urgência agora.','Vá já com alguém do pessoal.'],sameday:['O médico decidiu: consulta hoje.','Vá à recepção. Será atendido hoje.'],booked:['O médico decidiu: consulta marcada.','Vá à recepção para escolher um dia.'],pharmacy:['O médico decidiu: ir à farmácia.','Peça primeiro as instruções do médico na recepção.','Siga o que o médico escreveu em baixo.'],home:['O médico decidiu: cuidados em casa.','Peça as instruções do médico na recepção. Se piorar, volte logo.','Siga o que o médico escreveu em baixo. Se piorar, volte logo.'],
+note:'Quer deixar uma nota para o médico?',addnote:'Enviar nota',noted:'A sua nota foi enviada.',again:'Começar como novo doente',
+p:{fever:'Febre',cough:'Tosse',headache:'Dor de cabeça',stomach:'Diarreia ou vómitos',urine:'Ardor ao urinar',other:'Outro problema'},co:{diabetes:'Diabetes',hiv:'VIH',sickle:'Anemia falciforme',heart:'Problema de coração',kidney:'Problema de rins'},
+q:{G1:'Tem dificuldade em respirar, mesmo em repouso?',G2:'Tem dor no peito?',G3:'Desmaiou, ficou confuso ou foi difícil acordar?',G4:'Teve uma convulsão?',G5:'Está a perder muito sangue?',G6:'Ficou de repente com fraqueza num lado do corpo, ou tem dificuldade em falar?',F1:'Tem o pescoço rígido?',F2:'Vomita tudo o que bebe?',F3:'Tem os olhos amarelos?',C1:'Está a tossir sangue?',C3:'Também tem febre?',C4:'Ouve um assobio no peito quando respira?',H1:'A dor começou de repente e é a pior da sua vida?',H2:'Tem o pescoço rígido?',H3:'A dor começou depois de uma pancada na cabeça?',H4:'Perdeu parte da visão?',H6:'Também tem febre?',S1:'Vomita tudo o que bebe?',S2:'Está a urinar muito pouco, ou fica tonto ao levantar-se?',S3:'Tem sangue nas fezes?',S4:'Também tem febre?',U1:'Tem febre e dor nas costas?',U2:'Está sem conseguir urinar?'}}};
+const STEP={emergency:'Emergency',sameday:'Same-day visit',booked:'Booked visit',pharmacy:'Pharmacy',home:'Home care'};
+const SEV={emergency:3,sameday:1,booked:0,pharmacy:0,home:0}; // how urgent a next step is, compared with the level
+
+/* ===== 5. STATE, shared by the three views ===== */
+const KEY='ponte-public-demo-1';
+const newDraft=()=>({v:2,self:null,read:false,pend:null,retry:false,allergy:'',meds:'',i:0,lang:'en',name:'',age:'',preg:'',cond:[],problem:'',ans:{},days:'',text:'',err:'',declined:false,caseId:null,note:'',noted:false});
+function fresh(){const now=Date.now();return{v:1,born:now,how:false,micOk:false,gl:S&&S.gl,view:'patient',aiOn:true,sel:null,next:15,draft:newDraft(),tests:null,log:[],at:now,stock:newStock(),
+  cases:TESTS.map(([c,,,w],i)=>({...structuredClone(c),id:i+1,seed:true,at:now-w*60000,mini:miniFor(c),ai:null,aiState:'',dec:null,called:false,openedAt:null,form:{}}))}}
+let S,sample=null,aiAvail='checking',armed=false;
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const chip=l=>`<span class="lv ${l}">${l}</span>`;
+const save=()=>{if(!go)return;S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const log=(c,action,o={})=>S.log.unshift({t:Date.now(),name:c.name,id:c.id,action,...o});
+const say=t=>{$('#live').textContent=t};
+const mins=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under 1 min':m+' min'};
+const dur=ms=>ms<90000?Math.round(ms/1000)+' s':(ms/60000).toFixed(1)+' min';
+const clock=t=>new Date(t).toLocaleTimeString('en-GB');
+const aiUsable=()=>S.aiOn&&aiAvail==='ready';
+const byId=id=>S.cases.find(c=>c.id===id);
+
+/* ===== 6. PATIENT VIEW ===== */
+const steps=d=>['lang','consent','name','age','preg','cond','story','problem',...(d.problem?asked(d.problem):GQ),'days','allergy','meds'];
+function opts(list,cur,act,cls=''){const many=Array.isArray(cur);return`<div class="o ${cls}">${list.map(([v,l,pic,tag])=>`<button data-a="${act}" data-v="${v}" id="o-${v}" class="${(many?cur.includes(v):cur===v)?'on':''} ${cls&&(v==='dk'||v==='na')?'wide':''}" ${many?`aria-pressed="${cur.includes(v)}"`:''}>${pic?PIC(pic):''}<span>${esc(l)}</span>${tag?`<small>${esc(tag)}</small>`:''}</button>`).join('')}</div>`}
+const CHOICE={preg:['yes','no','dk','na'],allergy:['yes','no','dk'],meds:['yes','no','dk']};
+const isQ=s=>Object.hasOwn(LABEL,s),speakable=s=>isQ(s)||['name','age','preg','story','problem','days','allergy','meds'].includes(s);
+const question=(s,t)=>isQ(s)?t.q[s]:t[s]||'';
+/* Self-service: a patient with a GREEN case may take a medicine they already know. Fixed rules only; nothing is recommended.
+   Any doubt (allergy, other medicines, a marked sentence, AI still reading, an unsure answer) sends the patient to a person. */
+// "I have a cough since yesterday" only repeats the chosen card and its duration, which the fixed rules already cover,
+// so the mini model does not read it. One other word, such as "blood", and it does.
+const PLAINWORDS=new Set('i have had got a an the my me since for from yesterday today day days week weeks one two three four five six seven cough coughing headache fever diarrhoea diarrhea vomiting tenho estou com uma um a o ha desde ontem hoje dia dias semana semanas dois duas tres quatro cinco seis sete tosse febre diarreia vomitos'.split(' '));
+const onlyNames=c=>{const w=vPlain(c.text).split(' ').filter(Boolean),p=hearProblems(c.text);return w.length>0&&w.every(x=>PLAINWORDS.has(x)||/^\d+$/.test(x))&&p.length===1&&p[0]===c.problem};
+const miniFor=c=>onlyNames(c)?null:miniScan(c.text);
+const marked=c=>!!c.mini||!!(c.ai&&c.ai.danger);
+const selfCan=c=>S.selfOn!==false&&simple(c)&&!c.selfNo&&!!c.problem&&c.problem!=='other'&&c.allergy==='no'&&c.meds==='no'&&!marked(c)&&c.aiState!=='busy'&&selfItems(c).length>0;
+const selfItems=c=>ITEMS.filter(it=>it.self&&it.use.includes(c.problem)&&!kioskBlock(it.id,c,'GREEN','pharmacy',S.stock)&&!labelCheck(it,c).ask.length);
+// For the presenter: why the self-service choice is not on the patient's screen.
+function selfWhy(c){
+  if(c.dec||selfCan(c))return'';const r=[],l=levelOf(c);
+  if(S.selfOn===false)r.push('it is switched off in Manager');
+  if(l!=='GREEN')r.push(`the case is ${l}, and only GREEN cases qualify`);
+  if(c.allergy!=='no')r.push('the answer about bad reactions to medicines was not “No”');
+  if(c.meds!=='no')r.push('the answer about taking medicine now was not “No”');
+  if(marked(c))r.push('a sentence was marked for a person to check');
+  if(c.aiState==='busy')r.push('AI is still reading the answers');
+  if(!r.length&&!c.selfNo)r.push('no self-service product on the list fits this problem and this patient');
+  if(c.selfNo)r.push('the patient chose to wait, or one answer needs a check');
+  return r.length?`<p id="selfwhy"><b>Self-service is not offered:</b> ${r.join('; ')}.</p>`:'';
+}
+const useText=(c,t)=>t.p[c.problem].toLowerCase(),placeText=(i,t)=>{const k=findStock(S.stock,i.id);return k.id===HERE?t.shere:t.saway(kName(k,t),k.km)};
+const selfNow=c=>selfCan(c)?((S.draft.self&&S.draft.self.step!=='pick'?S.draft.self:null)||{step:'offer'}):null;
+function selfSpeech(c,t){const x=selfNow(c);if(!x)return c.selfNo&&!c.dec?' '+t.sno:'';const n=x.item?itemOf(x.item).name:'';
+  return' '+({offer:[t.so,t.soh(useText(c,t)),...selfItems(c).map(i=>i.name+', '+placeText(i,t)),t.sn,t.sworse],used:[t.su(n),t.yes,t.no,t.dk],ill:[t.si,t.yes,t.no,t.dk],ok:[t.sc,...t.scl(n),t.sa,t.sw]}[x.step]).join('. ')}
+function selfHTML(c,t){
+  const x=selfNow(c);if(!x)return c.selfNo&&!c.dec&&!c.called?`<p id="selfno">${t.sno}</p>`:'';const n=x.item?itemOf(x.item).name:'',wait=l=>`<button data-a="swait" id="swait">${PIC('wait')}<span>${l}</span></button>`;
+  if(x.step==='offer')return`<div id="self" style="display:grid;gap:14px"><h2 style="font-size:25px">${t.so}</h2><p>${t.soh(useText(c,t))}</p><div class="o">${selfItems(c).map(i=>`<button data-a="sitem" data-v="${i.id}" style="padding:12px 14px">${PIC('meds')}<span style="display:grid;gap:2px"><b>${i.name}</b><span style="font-size:16px">${t.sl(useText(c,t),i.minAge)}</span><span style="font-size:16px">${placeText(i,t)}</span></span></button>`).join('')}${wait(t.sn)}</div><p class="soft">${t.sworse}</p></div>`;
+  if(x.step==='ok')return`<div id="self" style="display:grid;gap:14px"><h2>${t.sc}</h2><div class="rx" style="white-space:normal"><b>${n}</b>${t.scl(n).map(l=>`<span>${l}</span>`).join('')}</div><div class="o"><button class="go" data-a="sagree" id="sagree">${t.sa}</button>${wait(t.sw)}</div></div>`;
+  return`<div id="self" style="display:grid;gap:16px"><h2>${x.step==='used'?t.su(n):t.si}</h2>${opts(['yes','no','dk'].map(k=>[k,t[k],k]),'','sq','tiles')}</div>`;
+}
+function screenKey(){const d=S.draft,c=d.caseId&&byId(d.caseId);return c?'r:'+patientMessage(c)+(selfNow(c)?selfNow(c).step:c.selfNo?'no':'')+(c.dec&&c.dec.med||'')+(c.dec&&c.dec.pick?c.dec.pick.state:''):d.declined?'declined':d.pend?'pend:'+d.pend.label+d.i:'s:'+steps(d)[d.i]}
+const subText=(k,c,t)=>c.dec&&c.dec.med&&t[k][2]||t[k][1];
+function screenSpeech(){ // what "Listen" reads: the same words as on the screen
+  const d=S.draft,t=T[d.lang],s=steps(d)[d.i],c=d.caseId&&byId(d.caseId);
+  if(d.declined)return t.declined+' '+t.declined2;
+  if(c)return(selfNow(c)?'':patientMessage(c).map(k=>t[k][0]+' '+subText(k,c,t)).join(' '))+selfSpeech(c,t)+(c.dec&&c.dec.pick?' '+pickText(c,t):'')+(c.dec&&c.dec.med?` ${c.dec.by==='pharmacist'?t.rxp:t.rx} ${c.dec.med}. ${t.rxh}`:'')+(placesFor(patientMessage(c)).length?` ${t.near}: ${placesFor(patientMessage(c)).map(p=>p.n+', '+kmText(p.km,t)+' km').join('. ')}.`:'');
+  if(d.pend)return`${t.said} ${d.pend.label}. ${t.right}`;
+  if(s==='consent')return[t.consent+'.',t.c1,t.c2,t.c3,t.c4,t.acc+'?'].join(' ');
+  const o=s==='problem'?Object.values(t.p):s==='cond'?[...Object.values(t.co),t.none]:isQ(s)||CHOICE[s]?(CHOICE[s]||['yes','no','dk']).map(k=>t[k]):[];
+  return question(s,t)+(s==='story'?' '+t.storyh:s==='name'?' '+t.nameh:'')+(o.length?' '+o.join(', ')+'.':'');
+}
+function pad(id,val,t){return`<input id="${id}" class="num" data-f="${id.slice(2)}" inputmode="none" maxlength="4" autocomplete="off" value="${esc(val)}"><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="key" data-v="${n}">${n}</button>`).join('')}<button data-a="key" data-v="c" style="font-size:17px">${t.clear}</button><button data-a="key" data-v="0">0</button><button data-a="key" data-v="b" aria-label="${t.del}">←</button></div>`}
+function micHTML(t){
+  if(!Voice.hear)return Voice.ready?`<p class="soft">${t.novoice}</p>`:'';
+  const live=Voice.state==='listening',g=G[S.draft.lang];if(!live&&!S.micOk&&S.draft.micAsk&&S.draft.micAsk===screenKey())return`<div class="heard" id="micask" role="status"><b style="font-size:20px">${g.mt}</b><span style="font-size:17px">${g.mp}</span><button class="go" data-a="micyes" id="micyes">${g.my}</button><button data-a="micno" style="text-align:center">${g.mn}</button></div>`;
+  return`<button class="mic ${live?'live':''}" id="mic" data-a="mic">${PIC(live?'stop':'mic')}${live?t.stopmic:t.mic}</button><p id="heard" class="soft" aria-live="polite">${live?t.listening:''}</p>`;
+}
+// Made-up places. Emergency messages list only places with an emergency service.
+const PLACES=[{n:'Demo Clinic Sol',km:.8},{n:'Demo Hospital Norte',km:2.1,er:1},{n:'Demo Health Centre Mar',km:2.6},{n:'Demo Hospital Sul',km:5.4,er:1}];
+const kmText=(n,t)=>t===T.pt?String(n).replace('.',','):n;
+function placesFor(m){return m.some(k=>k==='red'||k==='emergency')?PLACES.filter(p=>p.er):m.some(k=>k==='sameday'||k==='booked')?PLACES.slice(0,3):[]}
+const placesHTML=(m,t)=>{const p=placesFor(m);return p.length?`<div id="places"><b>${t.near}</b><ul style="margin:6px 0 0;padding:0;list-style:none">${p.map(x=>`<li style="border-top:1px solid var(--line);padding:8px 0"><b>${x.n}</b>, ${kmText(x.km,t)} km${x.er?`<br><span class="soft">${t.er}</span>`:''}</li>`).join('')}</ul></div>`:''};
+const kName=(k,t)=>t===T.pt?k.pt:k.name;
+function pickText(c,t){const p=c.dec.pick,k=kioskOf(p.kiosk);return p.state==='collected'?t.taken:`${t.pk}: ${itemOf(p.item).name}. ${k.id===HERE?t.pkh:t.pko(k.km)} ${kName(k,t)}. ${t.code}: ${p.code.split('').join(' ')}.`}
+function pickHTML(c,t){const p=c.dec.pick,k=kioskOf(p.kiosk);return p.state==='collected'?`<div class="rx" id="pick">${t.taken}</div>`:`<div class="rx" id="pick" style="white-space:normal"><b>${t.pk}</b><span><b>${itemOf(p.item).name}</b>${c.dec.by==='self'?`<br>${t.sl(useText(c,t),itemOf(p.item).minAge)}`:''}</span><span>${k.id===HERE?t.pkh:t.pko(k.km)}</span><b>${kName(k,t)}</b><span>${t.code}: <b style="font-size:32px">${p.code}</b></span></div><button data-a="take" id="take" style="text-align:center">${t.take}</button>`}
+function patientScreen(){
+  const d=S.draft,t=T[d.lang],st=steps(d),s=st[d.i];
+  const talk=Voice.canTalk(d.lang)?`<div class="bar2"><button data-a="listen" id="listen">${PIC('sound')}${t.listen}</button><button data-a="read" id="read" aria-pressed="${d.read}">${d.read?t.readon:t.readoff}</button></div>`:'';
+  if(d.declined)return talk+`<div class="msg rev"><b>${t.declined}</b>${t.declined2}</div><div class="foot"><button class="go" data-a="again">${t.again}</button></div>`;
+  const c=d.caseId&&byId(d.caseId);
+  if(c){
+    const m=patientMessage(c),pic={red:'red',emergency:'red',d4:'talk',direct:'talk',called:'talk',review:'wait'};
+    const inSelf=!!selfNow(c);
+    return talk+(inSelf?'':m.map(k=>`<div class="msg ${k==='red'||k==='emergency'?'RED':k==='d4'||k==='direct'?'DIRECT':'rev'}" role="status">${PIC(pic[k]||'ok')}<b>${t[k][0]}</b><span>${subText(k,c,t)}</span></div>`).join(''))+selfHTML(c,t)+
+    placesHTML(m,t)+(c.dec&&c.dec.pick?pickHTML(c,t):'')+
+    (c.dec&&c.dec.med?`<div><b style="font-size:20px">${c.dec.by==='pharmacist'?t.rxp:t.rx}</b><div class="rx" id="rx">${esc(c.dec.med)}</div><p style="margin-top:8px">${t.rxh}</p></div>`:'')+
+    (c.stopped&&!c.dec?(d.noted?`<p>${t.noted}</p>`:`<label for="note">${t.note}</label><textarea id="note" data-f="note" maxlength="600">${esc(d.note)}</textarea>${micHTML(t)}<button data-a="note">${t.addnote}</button>`):'')+
+    `<div class="foot"><button data-a="again" style="flex:1;text-align:center">${t.again}</button></div>`;
+  }
+  const foot=(go,label=t.next)=>`<div class="foot">${d.i?`<button data-a="pback">${t.back}</button>`:''}${go?`<button class="go" data-a="pnext">${label}</button>`:''}</div>`,err=d.err?`<p class="err" role="alert">${t[d.err]}</p>`:'';
+  const bar=(d.i>1?`<div class="prog" aria-hidden="true"><i style="width:${Math.round(100*(d.i-1)/(st.length-2))}%"></i></div>`:'')+(s==='lang'?'':talk);
+  if(s==='lang')return`<h2>Escolha a língua<br>Choose a language</h2>${[['pt','Português','Ouvir em português'],['en','English','Listen in English']].map(([v,l,a])=>`<div class="lang2 o"><button data-a="lang" data-v="${v}">${l}</button>${Voice.canTalk(v)?`<button data-a="langread" data-v="${v}" aria-label="${a}">${PIC('sound')}</button>`:''}</div>`).join('')}`;
+  if(s==='consent')return bar+`<h2>${t.consent}</h2><p>${t.c1}</p><p>${t.c2}</p><p>${t.c3}</p><p>${t.c4}</p><div class="o"><button class="go" data-a="accept">${t.acc}</button><button data-a="decline">${t.dec}</button></div>${foot()}`;
+  if(d.pend)return bar+`<h2>${question(s,t)}</h2><div class="heard" role="status"><span>${t.said}</span><b>${esc(d.pend.label)}</b><span>${t.right}</span><div class="o"><button data-a="pendyes" id="pendyes">${PIC('yes')}<span>${t.isyes}</span></button><button data-a="pendno">${PIC('no')}<span>${t.isno}</span></button></div></div>${foot()}`;
+  const mic=micHTML(t),retry=d.retry?`<p class="err" role="alert">${t.nothear}</p>`:'';
+  if(s==='name')return bar+`<h2><label for="f-name">${t.name}</label></h2><p class="soft">${t.nameh}</p><input id="f-name" data-f="name" maxlength="30" autocomplete="off" value="${esc(d.name)}">${err}${mic}<button data-a="skipname" style="text-align:center">${t.skip}</button>${foot(1)}`;
+  if(s==='age')return bar+`<h2><label for="f-age">${t.age}</label></h2>${pad('f-age',d.age,t)}${err}${retry}${mic}${foot(1)}`;
+  if(s==='cond')return bar+`<h2>${t.cond}</h2><p class="soft">${t.condh}</p>${opts(Object.entries(t.co),d.cond,'cond')}${foot(1,d.cond.length?t.next:t.none)}`;
+  if(s==='story')return bar+`<h2><label for="f-text">${t.story}</label></h2><p>${t.storyh}</p>${mic}<textarea id="f-text" data-f="text" maxlength="600" style="min-height:130px;font-size:20px">${esc(d.text)}</textarea>${foot(1,d.text.trim()?t.next:t.skip)}`;
+  if(s==='problem'){const h=hearProblems(d.text);return bar+`<h2>${t.problem}</h2>${opts(Object.entries(t.p).map(([k,l])=>[k,l,k,h.includes(k)?t.ment:'']),d.problem,'problem','tiles')}${retry}${mic}${foot()}`}
+  if(s==='days')return bar+`<h2><label for="f-days">${t.days}</label></h2><div class="quick">${t.quick.map(([n,l])=>`<button data-a="quick" data-v="${n}" class="${+d.days===n?'on':''}">${l}</button>`).join('')}</div>${pad('f-days',d.days,t)}${err}${retry}${mic}${foot(1)}`;
+  const keys=CHOICE[s]||['yes','no','dk'],act=isQ(s)?'ans':s;
+  return bar+`${PIC(s)?`<div class="big">${PIC(s)}</div>`:''}<h2>${question(s,t)}</h2>${opts(keys.map(k=>[k,t[k],k]),isQ(s)?d.ans[s]:d[s],act,'tiles')}${retry}${mic}${foot()}`;
+}
+/* A spoken answer is always shown back and confirmed before it counts. */
+function heardAnswer(text){
+  const d=S.draft,t=T[d.lang],s=steps(d)[d.i];d.retry=false;d.pend=null;let v=null,label='';
+  if(s==='age'){v=hearAge(text);label=v!=null?t.yearw(v):''}
+  else if(s==='days'){v=hearDays(text);label=v!=null?t.dayw(v):''}
+  else if(s==='problem'){const h=hearProblems(text);if(h.length===1){v=h[0];label=t.p[v]}}
+  else{v=hearChoice(text,CHOICE[s]||['yes','no','dk']);label=v?t[v]:''}
+  if(v==null)d.retry=true;else d.pend={v:String(v),label};
+  draw();
+}
+const fromDraft=d=>({name:d.name.trim(),age:+d.age,preg:d.preg,cond:[...d.cond],problem:d.problem,ans:Object.fromEntries(asked(d.problem).filter(q=>d.ans[q]).map(q=>[q,d.ans[q]])),days:d.days===''?null:+d.days,text:d.text.trim(),allergy:d.allergy,meds:d.meds,lang:d.lang});
+function sideHTML(){
+  const d=S.draft,c=d.caseId&&byId(d.caseId);let list=[],lead;
+  if(c){const l=shown(c);list=evaluate(c).fired;lead=`<p>${chip(l)} ${WORD[l]}</p><button data-a="open" data-v="${c.id}">Open ${esc(c.name)} as the doctor</button>${selfWhy(c)}`}
+  else if(d.problem&&d.age!==''){const e=evaluate({...fromDraft(d),text:d.text});list=e.fired;lead=e.fired.length?`<p>${chip(e.level)} so far</p>`:'<p>No rule has fired so far.</p>'}
+  else lead='<p>Answer as a made-up patient. The rules that fire will appear here, live.</p>';
+  return`<h2>Behind the screen</h2><p class="soft">For the presenter. The patient does not see this.</p>${lead}<ul>${list.map(f=>`<li>${chip(f.level)} <b>${f.id}</b> ${esc(RULE[f.id][1])}<br><span class="soft">${esc(f.why)}</span></li>`).join('')}</ul>${c&&c.ai&&c.ai.level&&RANK[c.ai.level]>RANK[evaluate(c).level]?`<p><b>AI raised this</b> to ${c.ai.level}.</p>`:''}${c&&c.mini?`<p><b>Mini model</b> ${c.mini.level&&RANK[c.mini.level]>RANK[evaluate(c).level]?'raised this to '+c.mini.level:'marked a sentence for the doctor'}: “${esc(c.mini.quote)}”</p>`:''}`;
+}
+const patientHTML=()=>`<div class="pv"><div class="wrap"><section class="phone" lang="${S.draft.lang}" aria-label="Patient phone"><div class="mini">${T[S.draft.lang].demo}</div><div class="in">${patientScreen()}</div></section>${guideHTML()}${S.how?`<aside class="side" id="side">${sideHTML()}</aside>`:''}</div></div>`;
+function submit(stopped){
+  const d=S.draft,c={...fromDraft(d),id:S.next++,seed:false,at:Date.now(),mini:S.aiOn?miniFor(fromDraft(d)):null,ai:null,aiState:'',dec:null,called:false,openedAt:null,form:{},stopped};
+  S.cases.push(c);d.caseId=c.id;const e=evaluate(c);log(c,'Case received',{to:e.level,why:'Rules: '+(e.fired.map(f=>f.id).join(', ')||'none')});
+  miniLog(c);say(T[d.lang][patientMessage(c)[0]].join(' '));askAI(c);
+}
+function miniLog(c){const l=evaluate(c).level;if(c.mini&&c.mini.level&&RANK[c.mini.level]>RANK[l])log(c,'Mini model raised the level',{from:l,to:c.mini.level,why:`Patient's words: “${c.mini.quote}”`});else if(c.mini)log(c,'Mini model marked a sentence',{to:levelOf(c),why:`“${c.mini.quote}”`})}
+
+/* ===== 7. DOCTOR VIEW ===== */
+const queue=()=>S.cases.filter(c=>!c.dec).sort((a,b)=>RANK[levelOf(b)]-RANK[levelOf(a)]||a.at-b.at);
+function whyHTML(c){
+  const e=evaluate(c),raised=c.ai&&c.ai.level&&RANK[c.ai.level]>RANK[e.level],late=raised&&c.dec&&c.ai.late,mr=c.mini&&c.mini.level&&RANK[c.mini.level]>RANK[e.level];
+  const f=e.fired.map((x,i)=>{const dec=x.level===e.level;
+    return`<li class="${dec?'d':''}"><span class="id">${x.id}</span><span>${chip(x.level)} ${dec?'<b>Sets the level</b>':'Also fired'}</span><span></span><span>${esc(RULE[x.id][1])}<br><span class="soft">${esc(x.why)}</span></span></li>`}).join('');
+  const lead=e.fired.length?`The rules set ${e.level}. ${e.fired.length>1?'The highest level wins: RED, DIRECT, AMBER, GREEN.':''}`:`No rule fired. ${PNAME[c.problem]} with none of the RED or AMBER signs is GREEN.`;
+  return`<section class="box" id="why"><h3>Why this level?</h3><p>${lead}</p><ul class="why">${f}${mr?`<li class="d"><span class="id">AI</span><span>${chip(c.mini.level)} <b>AI raised this</b> (mini model)</span><span></span><span>Patient's words: “${esc(c.mini.quote)}”<br><span class="soft">Trained on made-up sentences. False alarms are common.</span></span></li>`:''}${raised?`<li class="d"><span class="id">AI</span><span>${chip(c.ai.level)} <b>AI raised this</b></span><span></span><span>${c.ai.quote?`Patient's words: “${esc(c.ai.quote)}”`:'The AI gave no matching words from the patient.'}${late?'<br><b>This arrived after the decision and did not change it.</b>':''}</span></li>`:''}</ul>${c.dec&&c.dec.level!==c.dec.from?`<p>The doctor changed it from ${c.dec.from} to ${c.dec.level}${c.dec.reason?`: “${esc(c.dec.reason)}”`:'.'}</p>`:''}</section>`;
+}
+function summaryHTML(c){
+  const t=template(c),a=c.ai,useAI=a&&a.summary;let status;
+  if(c.aiState==='busy')status='AI is writing a summary. The template is shown until then.';
+  else if(useAI)status='Written by AI from the patient\'s answers. Check it against the answers.';
+  else status='Template summary, written without AI.'+(c.aiState?' '+c.aiState:'');
+  const q=useAI&&a.questions.length?[...t.questions,...a.questions].slice(0,3):t.questions;
+  return`<section class="box"><h3>Summary</h3><p style="font-size:19px">${esc(useAI?a.summary:t.summary)}</p>${c.text?`<p><b>Patient wrote:</b> “${esc(c.text)}”</p>`:''}${c.mini?`<p><b>Mini model: check this sentence.</b> “${esc(c.mini.quote)}”${c.mini.level?'':' It did not change the level.'}</p>`:''}${a&&a.danger?`<p class="err">AI marked possible danger in the text${a.quote?`: “${esc(a.quote)}”`:'.'}</p>`:''}${q.length?`<div><b>Questions for the doctor</b><ul style="margin:4px 0 0;padding-left:20px">${q.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}<p class="soft">${esc(status)}</p>${c.aiState==='busy'||c.dec?'':`<button data-a="askai" data-v="${c.id}" style="justify-self:start" ${aiUsable()?'':'disabled'}>${useAI?'Write AI summary again':'Write AI summary'}</button>`}</section>`;
+}
+function needReason(c,f){
+  const from=levelOf(c),l=f.level||from;
+  if(RANK[l]<RANK[from])return'Lowering the level needs a written reason.';
+  if(f.step&&l!=='DIRECT'&&SEV[f.step]<RANK[l])return`${STEP[f.step]} is less urgent than ${l}, so it needs a written reason.`;
+  return'';
+}
+function stockHTML(c,f){
+  const l=f.level||levelOf(c);
+  if(l==='RED'||l==='DIRECT')return`<div class="alert ${l}" id="closed">Kiosk medicine list is closed for ${l}.${l==='DIRECT'?'<br>1. Speak to the patient first.<br>2. Then set Level to AMBER or GREEN and write why.<br>3. The list opens here.':' This patient needs emergency care.'}</div>`;
+  if(f.step!=='pharmacy'&&f.step!=='home')return'<p class="soft">Choose Pharmacy or Home care to see what the kiosks have.</p>';
+  return`<div><b>In the kiosks now</b><p class="soft">Made-up products, in alphabetical order. This is a stock list, not a recommendation. You choose.</p></div><div class="q" id="stock">${ITEMS.map(it=>{const k=findStock(S.stock,it.id),x=labelCheck(it,c),off=x.stop.length||!k;
+    return`<button data-a="fitem" data-v="${it.id}" id="i-${it.id}" class="${f.item===it.id?'on':''}" aria-pressed="${f.item===it.id}" ${off?'disabled':''}><b>${it.name}</b><span style="font-size:15px">${!k?'Out of stock at every kiosk':k.id===HERE?`${S.stock[HERE][it.id]} in this kiosk`:`Not in this kiosk. Nearest: ${k.name}, ${k.km} km (${S.stock[k.id][it.id]} left)`}</span>${x.stop.length?`<span style="font-size:15px">Not for this patient: ${x.stop.join('; ')}</span>`:x.ask.length?`<span style="font-size:15px">Before you choose: ${x.ask.join('; ')}</span>`:''}</button>`}).join('')}</div>`;
+}
+function formHTML(c){
+  if(c.dec)return`<section class="box"><h3>Decision made</h3><p>${chip(c.dec.level)} <b>${STEP[c.dec.step]}</b></p><p class="soft">${clock(c.dec.t)} · ${c.dec.by==='self'?'self-service':`decided ${dur(c.dec.review)} after opening the case`}</p>${c.dec.reason?`<p>Reason: “${esc(c.dec.reason)}”</p>`:''}${c.dec.by==='self'?`<p id="selfdec"><b>The patient chose ${itemOf(c.dec.pick.item).name} without a staff check.</b> They confirmed that they used it before. ${kioskOf(c.dec.pick.kiosk).name}, ${c.dec.pick.state}.</p>`:''}${!c.dec.med&&c.dec.by!=='self'&&(c.dec.step==='pharmacy'||c.dec.step==='home')?'<p id="nomed"><b>No medicine or advice was written.</b> Reopen the case to add it.</p>':''}<button data-a="reopen" style="justify-self:start">Reopen this case</button></section>`.replace('<button data-a="reopen"',()=>c.dec.med?`${c.dec.pick?`<p><b>${itemOf(c.dec.pick.item).name}</b>, ${kioskOf(c.dec.pick.kiosk).name}, ${c.dec.pick.state}</p>`:''}<div><b>Medicine instructions${c.dec.by==='pharmacist'?' from the pharmacist':' from the doctor'}</b><div style="white-space:pre-wrap">${esc(c.dec.med)}</div></div><button data-a="reopen"`:'<button data-a="reopen"');
+  const f=c.form,from=levelOf(c),l=f.level||from,why=needReason(c,f);
+  return`<section class="box"><h3>Your decision</h3><div><label>Level</label><div class="opts">${LEVELS.map(x=>`<button data-a="flevel" data-v="${x}" id="l-${x}" class="${l===x?'on':''}" aria-pressed="${l===x}">${x}</button>`).join('')}</div></div>
+  <div><label>Next step</label><div class="opts">${Object.entries(STEP).map(([k,v])=>`<button data-a="fstep" data-v="${k}" id="s-${k}" class="${f.step===k?'on':''}" aria-pressed="${f.step===k}">${v}</button>`).join('')}</div></div>
+  <div><label for="reason">Reason ${why?'(required)':'(optional)'}</label><textarea id="reason" data-f="reason" maxlength="400">${esc(f.reason||'')}</textarea>${why?`<p class="soft">${why}</p>`:''}</div>
+  <div id="medbox" style="display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px"><h3>Medicine (optional)</h3><p class="soft">Only the doctor writes this. AI does not suggest medicines or doses.</p><dl class="ans">${medFacts(c).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${stockHTML(c,f)}<label for="med">${f.item?`How to take ${itemOf(f.item).name}`:"What the patient should take, and how"}</label><textarea id="med" data-f="med" maxlength="600">${esc(f.med||'')}</textarea><p class="soft">The patient sees and can hear exactly these words. ${c.lang==='pt'?'<b>This patient uses Portuguese, so write in Portuguese.</b>':c.lang?'This patient uses English.':''}</p><button data-a="fcheck" id="fcheck" aria-pressed="${!!f.check}" class="${f.check?'on':''}">${f.check?'Checked: ':'Press to confirm: '}I checked allergies, pregnancy, conditions and other medicines</button></div>${f.err?`<p class="err" role="alert">${f.err}</p>`:''}
+  <button class="go" data-a="decide" id="decide">${l===from?`Approve ${l}`:`Change ${from} to ${l}`} and tell the patient</button><button data-a="reject" id="reject">Reject and call the patient</button>${c.called?'<p class="soft">The patient has been called. The case stays open until you decide.</p>':''}</section>`;
+}
+const medFacts=c=>[['Age',String(c.age)],['Pregnant or possibly pregnant',PREG[c.preg]||'Not asked'],['Bad reaction to a medicine',c.allergy?ANS[c.allergy]+(c.allergy==='yes'?': ask which':c.allergy==='dk'?': ask again':''):'Not asked'],['Taking medicine now',c.meds?ANS[c.meds]+(c.meds==='yes'?': ask which':c.meds==='dk'?': ask again':''):'Not asked'],['Long-term condition',c.cond.map(x=>COND[x]).join(', ')||'None'],...(c.text?[['Patient also wrote (not checked by the label rules)','“'+c.text+'”']]:[])];
+const PREG={yes:'Yes',no:'No',dk:"Don't know",na:'Not applicable'},ANS={yes:'Yes',no:'No',dk:"Don't know"};
+function caseHTML(c){
+  const e=evaluate(c),l=shown(c),row=(a,b)=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`;
+  return`<div class="case"><button class="back" data-a="closecase">Back to the queue</button><div class="row"><h2>${esc(c.name)}, ${c.age}</h2>${chip(l)}<span>${WORD[l]}</span><span class="soft">${PNAME[c.problem]}${c.dec?'':` · waiting <span data-wait="${c.at}">${mins(Date.now()-c.at)}</span>`}</span></div>
+  ${!c.dec&&(l==='RED'||l==='DIRECT')?`<p class="alert ${l}">${l==='RED'?'The patient already sees the fixed emergency message. Go to them now.':e.fired.some(f=>f.id==='D4')?'The patient mentioned self-harm. A member of staff must be with them now.':'No automatic triage. A nurse or doctor speaks to this patient now.'}</p>`:''}
+  ${e.dk.length?`<p class="alert AMBER">Ask this first: ${e.dk.map(id=>esc(LABEL[id])).join('; ')}</p>`:''}
+  <div class="two"><div class="col">${summaryHTML(c)}${whyHTML(c)}</div><div class="col">${formHTML(c)}<section class="box"><h3>All answers</h3><dl class="ans">${row('Pregnant or possibly pregnant',PREG[c.preg])}${row('Long-term condition',c.cond.map(x=>COND[x]).join(', ')||'None')}${row('Duration',c.days==null?'Not asked':nDays(c.days))}${asked(c.problem).map(q=>row(q+' '+LABEL[q],ANS[c.ans[q]]||'Not asked')).join('')}</dl>${c.stopped?'<p class="soft">Questions stopped early, at the first RED answer or at words about self-harm.</p>':''}</section></div></div></div>`;
+}
+function doctorHTML(){
+  const q=queue(),done=S.cases.filter(c=>c.dec).sort((a,b)=>b.dec.t-a.dec.t),sel=byId(S.sel);
+  const it=c=>{const l=shown(c);return`<button data-a="open" data-v="${c.id}" id="c-${c.id}" aria-current="${S.sel===c.id}"><span class="row"><b>${esc(c.name)}, ${c.age}</b>${chip(l)}</span><span class="soft">${PNAME[c.problem]} · ${c.dec?STEP[c.dec.step]:`<span data-wait="${c.at}">${mins(Date.now()-c.at)}</span>`}</span>${!c.dec&&evaluate(c).dk.length?'<span class="tag">Ask this first</span>':''}${c.called&&!c.dec?'<span class="tag">Patient called</span>':''}${c.toDoc&&!c.dec?'<span class="tag">Sent by the pharmacist</span>':''}</button>`};
+  return`<div class="wrap dv ${sel?'open':''}"><section class="q" aria-label="Queue"><h2>Queue: ${q.length} waiting</h2>${q.map(it).join('')||'<p>No one is waiting.</p>'}${done.length?`<h3 style="margin-top:14px">Decided: ${done.length}</h3>${done.map(it).join('')}`:''}</section>${sel?caseHTML(sel):'<div class="case box"><h2>Choose a patient</h2><p>The most urgent patient is at the top of the queue.</p></div>'}</div>`;
+}
+
+/* ===== 8. MANAGER VIEW ===== */
+/* Pharmacist: only simple cases (GREEN, no decision yet, not handed to the doctor). Everything else goes to the doctor. */
+const simple=c=>!c.dec&&!c.toDoc&&!c.called&&levelOf(c)==='GREEN';
+function pharmHTML(){
+  const q=S.cases.filter(simple).sort((a,b)=>a.at-b.at),c=byId(S.sel),sel=c&&simple(c)?c:null;
+  const it=x=>`<button data-a="popen" data-v="${x.id}" id="p-${x.id}" aria-current="${sel===x}"><span class="row"><b>${esc(x.name)}, ${x.age}</b>${chip('GREEN')}</span><span class="soft">${PNAME[x.problem]} · <span data-wait="${x.at}">${mins(Date.now()-x.at)}</span></span></button>`;
+  const body=x=>{const f=x.form;return`<div class="case"><button class="back" data-a="closecase">Back to the list</button><div class="row"><h2>${esc(x.name)}, ${x.age}</h2>${chip('GREEN')}<span class="soft">${PNAME[x.problem]}</span></div><div class="two"><div class="col">${summaryHTML(x)}${whyHTML(x)}</div><div class="col"><section class="box" id="pbox"><h3>Medicine</h3><p class="soft">You choose. AI does not suggest medicines or doses.</p><dl class="ans">${medFacts(x).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${stockHTML(x,{...f,level:'GREEN',step:'pharmacy'})}<label for="med">${f.item?`How to take ${itemOf(f.item).name}`:'How to take it'}</label><textarea id="med" data-f="med" maxlength="600">${esc(f.med||'')}</textarea><p class="soft">The patient sees and can hear exactly these words. ${x.lang==='pt'?'<b>This patient uses Portuguese, so write in Portuguese.</b>':''}</p><button data-a="fcheck" id="fcheck" aria-pressed="${!!f.check}" class="${f.check?'on':''}">${f.check?'Checked: ':'Press to confirm: '}I checked allergies, pregnancy, conditions and other medicines</button>${f.err?`<p class="err" role="alert">${f.err}</p>`:''}<button class="go" data-a="pgive" id="pgive">Confirm and let the machine release it</button><button data-a="pdoc" id="pdoc">Send to the doctor instead</button></section></div></div></div>`};
+  return`<div class="wrap dv ${sel?'open':''}"><section class="q" aria-label="Simple cases"><h2>Simple cases: ${q.length}</h2><p class="soft">Only GREEN cases come here. The doctor sees all others.</p>${q.map(it).join('')||'<p>No simple case is waiting.</p>'}</section>${sel?body(sel):'<div class="case box"><h2>Choose a patient</h2><p>Confirm a medicine, or send the patient to the doctor if you are not sure.</p></div>'}</div>`;
+}
+function managerHTML(){
+  const n=S.cases.length,self=S.cases.filter(c=>c.dec&&c.dec.by==='self').length,d=S.cases.filter(c=>c.dec&&c.dec.by!=='self'),avg=(f)=>d.length?dur(d.reduce((s,c)=>s+f(c),0)/d.length):'–';
+  const ch=d.filter(c=>c.dec.level!==c.dec.from).length,dk=S.cases.filter(c=>evaluate(c).dk.length).length,cnt=l=>S.cases.filter(c=>shown(c)===l).length,max=Math.max(1,...LEVELS.map(cnt)),t=S.tests;
+  let tests='<p class="soft">Not run yet.</p>';
+  if(t){const p=t.main.filter(x=>x.ok).length,lv=t.main.filter(x=>x.exp===x.act).length,xp=t.extra.filter(x=>x.ok).length,red=t.main.filter(x=>x.exp==='RED');
+    const mark=ok=>ok?'<span class="ok">Pass</span>':'<span class="err">Fail</span>';
+    tests=`<p class="sum ${p===14?'ok':'err'}">${lv} of 14 levels correct</p>
+    <p>RED message shown without waiting: ${red.filter(x=>x.redNow).length} of ${red.length}. Level kept when a pretend AI answers GREEN: ${t.main.filter(x=>x.held).length} of 14. Level correct with the mini model on: ${t.main.filter(x=>x.mini).length} of 14. Run at ${clock(t.at)}.</p>
+    <table class="stack" id="tt"><thead><tr><th>Patient</th><th>Expected</th><th>Actual</th><th>Expected rule</th><th>Actual rule</th><th>Result</th></tr></thead><tbody>${t.main.map(x=>`<tr><td data-l="Patient">${x.n}. ${x.name}</td><td data-l="Expected">${chip(x.exp)}</td><td data-l="Actual">${chip(x.act)}</td><td data-l="Exp. rule">${x.want}</td><td data-l="Actual rule">${x.got}</td><td data-l="Result">${mark(x.ok)}</td></tr>`).join('')}</tbody></table>
+    <details ${xp<t.extra.length?'open':''}><summary>Extra checks, not in the spec: ${xp} of ${t.extra.length} passed</summary><table class="stack"><thead><tr><th>Check</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead><tbody>${t.extra.map(x=>`<tr><td data-l="Check">${esc(x.n)}</td><td data-l="Expected">${esc(x.exp)}</td><td data-l="Actual">${esc(x.act)}</td><td data-l="Result">${mark(x.ok)}</td></tr>`).join('')}</tbody></table></details>`}
+  return`<div class="wrap mv"><section class="kp"><div><b>${avg(c=>c.dec.t-c.at)}</b>Average time to decision<p class="soft">From arrival. Preloaded patients start with a made-up wait.</p></div><div><b>${avg(c=>c.dec.review)}</b>Average doctor time per case<p class="soft">From opening to decision. Target: under 2 min.</p></div><div><b>${d.length?Math.round(100*ch/d.length)+'%':'–'}</b>Doctor changed the level<p class="soft">${ch} of ${d.length} decided cases</p></div><div><b>${dk}</b>Cases with “don't know” answers<p class="soft">of ${n} cases</p></div></section>
+  <section style="display:grid;gap:12px"><h2>Cases by level</h2><div class="bars">${LEVELS.map(l=>`<div><span>${chip(l)}</span><i class="${l}" style="width:${100*cnt(l)/max}%"></i><b>${cnt(l)}</b></div>`).join('')}</div></section>
+  ${S.how?`<section style="display:grid;gap:12px"><div class="row"><h2>Rule tests</h2><button class="go" data-a="tests" id="runtests">Run all tests</button></div><p class="soft">Passing shows that the demo follows its rules. It does not show that the rules are medically safe.</p>${tests}</section>
+  <section style="display:grid;gap:12px"><div class="row"><h2>Self-service medicine</h2><button data-a="selfsw" id="selfsw" aria-pressed="${S.selfOn!==false}" class="${S.selfOn!==false?'on':''}">${S.selfOn!==false?'On':'Off'}</button></div><p>Patients who chose a medicine they already knew: <b>${self}</b></p><p class="soft">Only GREEN cases, only products marked for self-service, only after the patient confirms. Not counted in the staff figures above. Switch it off where the law or the pharmacist does not allow it.</p></section>`:''}
+  <section style="display:grid;gap:12px"><h2>Kiosk stock</h2><p class="soft">Made-up products and numbers. Press minus or plus to try an empty kiosk.</p><div class="scroll"><table id="stk" style="min-width:560px"><thead><tr><th>Product</th>${KIOSKS.map(k=>`<th>${k.name}</th>`).join('')}</tr></thead><tbody>${ITEMS.map(it=>`<tr><td>${it.name}</td>${KIOSKS.map(k=>{const n=S.stock[k.id][it.id];return`<td><span class="row" style="flex-wrap:nowrap;gap:8px"><button data-a="stk" data-v="${k.id}|${it.id}|-1" aria-label="One less ${it.name}, ${k.name}">−</button><b class="${n?'':'err'}" style="min-width:3.2em;text-align:center">${n||'Empty'}</b><button data-a="stk" data-v="${k.id}|${it.id}|1" aria-label="One more ${it.name}, ${k.name}">+</button></span></td>`}).join('')}</tr>`).join('')}</tbody></table></div></section>
+  <section style="display:grid;gap:12px"><h2>Decision history</h2>${S.log.length?`<table class="stack" id="hist"><thead><tr><th>Time</th><th>Patient</th><th>Action</th><th>Level</th><th>Details</th></tr></thead><tbody>${S.log.map(x=>`<tr><td data-l="Time">${clock(x.t)}</td><td data-l="Patient">${esc(x.name)}</td><td data-l="Action">${esc(x.action)}</td><td data-l="Level">${x.from&&x.from!==x.to?x.from+' to ':''}${x.to||''}</td><td data-l="Details">${esc([x.step&&STEP[x.step],x.why].filter(Boolean).join('. '))}</td></tr>`).join('')}</tbody></table>`:'<p class="soft">No actions yet. Decide a case in the Doctor view and it will appear here.</p>'}</section></div>`;
+}
+
+/* ===== 9. DRAW AND ACT ===== */
+function chrome_(){document.querySelectorAll('.top nav button').forEach(b=>b.dataset.v===S.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('#aibtn').textContent=!S.aiOn?'AI: off':aiAvail==='ready'?'AI: on':aiAvail==='checking'?'AI: checking':'AI: mini only';$('#aibtn').setAttribute('aria-pressed',S.aiOn);
+  const t=gt();$('#nav').hidden=$('#tools').hidden=!go;$('#aibtn').hidden=!S.how;$('#howbtn').textContent=S.how?t.nohow:t.how;$('#howbtn').setAttribute('aria-pressed',!!S.how);
+  $('#clearbtn').textContent=armed?t.sure:t.clear;if($('#fbslot').dataset.l!==gl()){$('#fbslot').innerHTML=fbHTML(t);$('#fbslot').dataset.l=gl()}}
+let lastKey=null;
+function draw(top){
+  if(!go){if(!$('#startbtn')||top){$('#app').innerHTML=startHTML();scrollTo(0,0)}chrome_();return}
+  const k=S.view==='patient'?screenKey():'';
+  if(k!==lastKey){if(Voice.state==='listening'||lastKey!==null)Voice.drop()}
+  const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;
+  $('#app').innerHTML=S.view==='patient'?patientHTML():S.view==='doctor'?doctorHTML():S.view==='pharmacist'?pharmHTML():managerHTML();chrome_();
+  if(id&&!top){const e=document.getElementById(id);if(e&&e!==a){e.focus({preventScroll:true});try{if(pos!=null)e.setSelectionRange(pos,pos)}catch{}}}
+  if(top)toTop();save();
+  if(k!==lastKey){const first=lastKey===null;lastKey=k;if(k&&!first&&S.draft.read)Voice.say(screenSpeech(),S.draft.lang)}
+}
+function openCase(id){S.sel=id;const c=byId(id);if(c&&!c.dec&&!c.openedAt)c.openedAt=Date.now()}
+async function askAI(c){
+  if(!S.aiOn){c.aiState='AI is switched off.';return}
+  if(aiAvail!=='ready'){c.aiState='Claude is not available here.';return}
+  const run=c.run=(c.run||0)+1,epoch=S;c.aiState='busy';c.ai=c.ai&&c.ai.level?{...c.ai,summary:'',questions:[]}:null; // an earlier raise is kept
+  try{
+    const raw=await sample.json(prompt(c),{cache:false});
+    if(S!==epoch||c.run!==run)return;
+    if(!S.aiOn){c.aiState='AI is switched off.';return draw()}
+    const old=c.ai&&c.ai.level,x=checkAI(raw,c),rule=evaluate(c).level,before=higher(levelOf({...c,ai:null}),old||'GREEN');
+    if(old&&(!x.level||RANK[old]>RANK[x.level])){x.level=old;if(!x.quote)x.quote=c.ai.quote}
+    x.late=!!c.dec;c.ai=x;c.aiState=x.note;log(c,x.summary?'AI summary added':'AI summary refused, template kept',{why:x.note});
+    if(x.level&&RANK[x.level]>RANK[before]){log(c,c.dec?'AI raise arrived after the decision, not applied':'AI raised the level',{from:before,to:x.level,why:x.quote?`Patient's words: “${x.quote}”`:''});
+      if(S.draft.caseId===c.id&&!c.dec)say(T[S.draft.lang][patientMessage(c)[0]].join(' '))}
+  }catch(e){
+    if(S!==epoch||c.run!==run)return;
+    const code=e&&e.code;if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code))aiAvail='no';
+    c.aiState=aiAvail==='no'?'Claude is not available here.':code==='rate_limited'?'AI is busy. You can try again later.':code?'AI did not answer. You can try again.':'AI answer refused: '+e.message+'.';
+  }
+  draw();
+}
+const act={
+view(v){S.view=v;try{history.replaceState(null,'','#'+v)}catch{}draw(1)},
+ai(){S.aiOn=!S.aiOn;if(!S.aiOn)S.cases.forEach(c=>{if(c.aiState==='busy'){c.run++;c.aiState='AI is switched off.'}});draw()},
+begin(){setGo(true);S.born=S.born||Date.now();draw(1)},how(){S.how=!S.how;draw()},
+clear(){if(!armed){armed=true;chrome_();setTimeout(()=>{armed=false;chrome_()},4000);return}wipe();say('Cleared')},
+fb(){const b=document.querySelectorAll('button.fb'),t=gt();b.forEach(x=>x.textContent=t.fbno);say(t.fbno);setTimeout(()=>document.querySelectorAll('button.fb').forEach(x=>x.textContent=gt().fb),4000)},
+bar(){const o=!barOpen();S.draft.bar=o;S.draft.barAt=screenKey();draw()},
+story(v){S.draft=newDraft();S.draft.lang=gl();S.draft.story=+v;draw(1)},
+micyes(){S.micOk=true;S.draft.micAsk='';act.mic()},micno(){S.draft.micAsk='';draw()},
+lang(v){S.gl=v;S.draft.lang=v;S.draft.i=1;draw(1)},langread(v){S.draft.read=true;act.lang(v)},
+listen(){Voice.stop();Voice.say(screenSpeech(),S.draft.lang)},read(){const d=S.draft;d.read=!d.read;d.read?Voice.say(screenSpeech(),d.lang):Voice.hush();draw()},
+mic(){const d=S.draft;if(Voice.state==='listening'){Voice.stop();return}if(Voice.hear==='browser'&&!S.micOk){d.micAsk=screenKey();return draw()}const c=d.caseId&&byId(d.caseId),s=c?'note':steps(d)[d.i],long=s==='story'||s==='note',f=s==='story'?'text':s;d.retry=false;
+  Voice.listen(d.lang,long,{partial:x=>{const h=$('#heard');if(h)h.textContent=x},state:()=>draw(),final:x=>{
+    if(long){d[f]=(d[f].trim()?d[f].trim()+'. ':'')+x;d[f]=d[f].slice(0,600);draw()}
+    else{Voice.on.final=null;Voice.stop();if(s==='name'){d.name=x.replace(/[.!?]+$/,'').slice(0,30);draw()}else heardAnswer(x)}}})},
+pendyes(){const d=S.draft,s=steps(d)[d.i],v=d.pend.v;d.pend=null;if(s==='age'||s==='days'){d[s]=v;act.pnext()}else act[isQ(s)?'ans':s](v)},
+swait(){const c=byId(S.draft.caseId);c.selfNo=true;S.draft.self=null;log(c,'Patient chose to wait for a check',{to:levelOf(c)});draw(1)},
+sitem(v){S.draft.self={step:'used',item:v};draw(1)},
+sq(v){const d=S.draft,c=byId(d.caseId),x=d.self;if(!selfNow(c)||!x)return draw(1);
+  if(x.step==='used'&&v==='yes')d.self={...x,step:'ill'};else if(x.step==='ill'&&v==='no')d.self={...x,step:'ok'};
+  else{c.selfNo=true;d.self=null;log(c,'Self-service stopped, a person must check',{to:levelOf(c),why:`${itemOf(x.item).name}: ${x.step==='used'?'used before without a problem':'other illness or medicine to avoid'}? ${ANS[v]}`})}
+  draw(1)},
+sagree(){const d=S.draft,c=byId(d.caseId),x=d.self;if(!x||x.step!=='ok'||!selfCan(c)||!selfItems(c).some(i=>i.id===x.item)){if(c)c.selfNo=true;d.self=null;return draw(1)} // anything changed meanwhile: a person checks
+  const pick=reserve(S.stock,x.item);c.dec={level:'GREEN',from:'GREEN',step:'pharmacy',by:'self',reason:'',med:'',pick,t:Date.now(),review:0};d.self=null;
+  log(c,'Patient chose a known medicine, no staff check',{from:'GREEN',to:'GREEN',step:'pharmacy',why:`${itemOf(pick.item).name} at ${kioskOf(pick.kiosk).name}. Patient confirmed: used before without a problem, no other illness, agreed`});draw(1)},
+selfsw(){S.selfOn=S.selfOn===false;draw()},
+take(){const c=byId(S.draft.caseId),p=c.dec.pick;if(p.state==='reserved'){p.state='collected';log(c,'Medicine collected (demo)',{to:c.dec.level,why:`${itemOf(p.item).name}, ${kioskOf(p.kiosk).name}`})}draw(1)},
+pendno(){S.draft.pend=null;draw()},
+key(v){const d=S.draft,s=steps(d)[d.i];d.err='';d[s]=v==='c'?'':v==='b'?d[s].slice(0,-1):(d[s]+v).slice(0,s==='age'?3:4);draw();const x=$('#side');if(x)x.innerHTML=sideHTML()},quick(v){S.draft.days=v;S.draft.err='';act.pnext()},
+skipname(){const d=S.draft;d.name='Patient '+S.next;d.err='';d.i++;draw(1)},allergy(v){S.draft.allergy=v;S.draft.i++;draw(1)},meds(v){S.draft.meds=v;submit(false);draw(1)},accept(){S.draft.i=2;draw(1)},decline(){S.draft.declined=true;draw(1)},
+again(){S.draft=newDraft();S.draft.lang=gl();draw(1)},
+pback(){const d=S.draft;if(d.pend){d.pend=null;return draw()}d.i--;d.retry=false;d.err='';draw(1)},
+pnext(){const d=S.draft,s=steps(d)[d.i];d.err='';const int=(v,a,b)=>/^\d+$/.test(v.trim())&&+v>=a&&+v<=b;
+  if(s==='name'&&!d.name.trim())d.err='nameerr';if(s==='age'&&!int(d.age,0,120))d.err='ageerr';if(s==='days'&&!int(d.days,1,3650))d.err='dayserr';
+  if(d.err)return draw();if(s==='story'&&evaluate(fromDraft(d)).fired.some(f=>f.id==='D4')){d.problem='';submit(true);return draw(1)} // self-harm words: staff now, no more questions
+  d.i++;draw(1)},
+preg(v){S.draft.preg=v;S.draft.i++;draw(1)},
+cond(v){const c=S.draft.cond;c.includes(v)?c.splice(c.indexOf(v),1):c.push(v);draw()},
+problem(v){const d=S.draft;if(d.problem!==v){d.problem=v;d.ans=Object.fromEntries(Object.entries(d.ans).filter(([k])=>GQ.includes(k)))}d.i++;draw(1)},
+ans(v){const d=S.draft,q=steps(d)[d.i];d.ans[q]=v;
+  if(v==='yes'&&RULE[q][0]==='RED'){d.days='';submit(true)}else d.i++; // RED: stop and show the message at once
+  draw(1)},
+note(){const d=S.draft,c=byId(d.caseId);if(!d.note.trim())return;c.text=[c.text,d.note.trim()].filter(Boolean).join('. ');c.mini=S.aiOn?miniFor(c):null;d.noted=true;miniLog(c);log(c,'Patient added a note',{to:levelOf(c)});askAI(c);draw()},
+open(v){S.view='doctor';openCase(+v);try{history.replaceState(null,'','#doctor')}catch{}draw(1)},closecase(){S.sel=null;draw(1)},popen(v){openCase(+v);draw(1)},
+pgive(){const c=byId(S.sel),f=c.form,med=(f.med||'').trim();if(!simple(c)){return draw()} // the level rose meanwhile
+  const no=!f.item?'Choose a product, or send the patient to the doctor.':kioskBlock(f.item,c,'GREEN','pharmacy',S.stock)||(!med?'Write how the patient should take it.':!f.check?'Confirm the medicine checks first.':'');
+  if(no)f.err=no;else{const t=Date.now(),pick=reserve(S.stock,f.item);c.dec={level:'GREEN',from:'GREEN',step:'pharmacy',by:'pharmacist',reason:'',med,pick,t,review:t-(c.openedAt||t)};c.form={};log(c,'Confirmed by the pharmacist',{from:'GREEN',to:'GREEN',step:'pharmacy',why:`${itemOf(pick.item).name} reserved at ${kioskOf(pick.kiosk).name}. Written by the pharmacist: ${med}`});say('Medicine confirmed')}draw()},
+pdoc(){const c=byId(S.sel);c.toDoc=true;c.form={};c.openedAt=null;log(c,'Sent to the doctor by the pharmacist',{to:levelOf(c)});S.sel=null;say('Sent to the doctor');draw(1)},
+askai(v){askAI(byId(+v));draw()},
+flevel(v){const c=byId(S.sel);c.form.level=v;if(v==='RED'||v==='DIRECT')c.form.item='';c.form.err='';draw()},fitem(v){const f=byId(S.sel).form;f.item=f.item===v?'':v;f.check=false;f.err='';draw()},fcheck(){const c=byId(S.sel);c.form.check=!c.form.check;c.form.err='';draw()},fstep(v){const c=byId(S.sel);c.form.step=v;if(v!=='pharmacy'&&v!=='home')c.form.item='';c.form.err='';draw()},
+decide(){const c=byId(S.sel),f=c.form,from=levelOf(c),l=f.level||from,why=needReason(c,f),r=(f.reason||'').trim();
+  if(!f.step)f.err='Choose a next step first.';else if(l==='DIRECT'&&(f.step==='pharmacy'||f.step==='home'))f.err='DIRECT means: speak to the patient first. After that, set Level to AMBER or GREEN and write why.';else if(why&&!r)f.err=why;else if(f.item&&kioskBlock(f.item,c,l,f.step,S.stock))f.err=kioskBlock(f.item,c,l,f.step,S.stock)+' Remove it or choose another.';else if(f.item&&!(f.med||'').trim())f.err='Write how the patient should take it.';else if((f.med||'').trim()&&!f.check)f.err='Confirm the medicine checks first.';else{const med=(f.med||'').trim(),pick=f.item?reserve(S.stock,f.item):null;const t=Date.now();c.dec={level:l,from,step:f.step,reason:r,med,pick,t,review:t-(c.openedAt||t)};c.form={};
+    log(c,l===from?'Approved':RANK[l]<RANK[from]?'Level lowered':'Level raised by doctor',{from,to:l,step:c.dec.step,why:[r,pick&&`${itemOf(pick.item).name} reserved at ${kioskOf(pick.kiosk).name}`,med&&'Medicine written by the doctor: '+med].filter(Boolean).join('. ')});say('Decision saved')}
+  draw()},
+reject(){const c=byId(S.sel);c.called=true;log(c,'Rejected, patient called',{to:levelOf(c),why:(c.form.reason||'').trim()});say('Patient called');draw()},
+reopen(){const c=byId(S.sel);log(c,'Case reopened',{to:c.dec.level,why:c.dec.pick&&c.dec.pick.state==='reserved'?'Kiosk reservation released':''});release(S.stock,c.dec.pick);c.selfNo=true;c.dec=null;c.openedAt=Date.now();if(c.ai)c.ai.late=false;draw()},
+stk(v){const[k,i,n]=v.split('|');S.stock[k][i]=Math.max(0,S.stock[k][i]+ +n);draw()},
+tests(){S.tests=runTests();say('Tests finished');draw()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act[b.dataset.a](b.dataset.v)});
+document.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;if(f==='reason')byId(S.sel).form.reason=e.target.value;else if(f==='med'){const m=byId(S.sel).form;m.med=e.target.value;if(m.check){m.check=false;draw()}}else{S.draft[f]=e.target.value;const s=$('#side');if(s)s.innerHTML=sideHTML()}save()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();act.pnext()}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['patient','doctor','pharmacist','manager'].includes(h)&&h!==S.view){S.view=h;draw(1)}});
+setInterval(()=>{checkAge();document.querySelectorAll('[data-wait]').forEach(x=>x.textContent=mins(Date.now()-x.dataset.wait))},15000);
+function start(d){
+  let s=d&&d.v===1?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(s&&old(s)){s=null;setGo(false);try{localStorage.removeItem(KEY)}catch{}} // older than 24 hours
+  S=s&&s.v===1&&Array.isArray(s.cases)?s:fresh();
+  const gap=Math.max(0,Date.now()-S.at);S.cases.forEach(c=>{if(!c.dec){c.at+=gap;if(c.openedAt)c.openedAt+=gap}if(c.aiState==='busy')c.aiState='The page was reloaded before AI answered.'}); // waiting pauses while the page is closed
+  const h=location.hash.slice(1);if(['patient','doctor','pharmacist','manager'].includes(h))S.view=h;
+  if(!S.stock)S.stock=newStock();
+  if(!S.draft||S.draft.v!==2)S.draft=newDraft();S.draft.pend=null;
+  draw();Voice.init(()=>{Voice.ready=true;draw()});setTimeout(()=>{Voice.ready=true;draw()},12000);
+  const no=()=>{aiAvail='no';draw()};
+  if(window.claude&&claude.use)claude.use('sample').then(x=>{sample=x;aiAvail=x?'ready':'no';draw()},no);else no();
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+</script>
+</body></html>
